@@ -8,7 +8,6 @@
   ];
 
   networking.hostName = "salo-pc";
-  networking.interfaces.eno1.wakeOnLan.enable = true;
 
   services.sunshine.settings.csrf_allowed_origins = "https://100.64.0.1:47990,https://192.168.0.195:47990";
 
