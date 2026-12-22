@@ -10,9 +10,25 @@
     # xdg-desktop-portal-gtk also ends up installed regardless, and with no
     # portals.conf either backend may answer org.freedesktop.impl.portal.Settings
     # -- which is where libadwaita and Electron apps read the dark/light
-    # preference, so it decided the theme by coin flip. Pin kde so the answer is
-    # deterministic and follows the Plasma colour scheme rather than a GNOME
-    # default of "no preference" (which renders light).
-    config.common.default = ["kde"];
+    # preference, so it decided the theme by coin flip. Pin a backend per
+    # session so the answer is deterministic.
+    #
+    # xdg.portal.config.$desktop is written to $desktop-portals.conf and picked
+    # by XDG_CURRENT_DESKTOP, so plasma (KDE) and Hyprland can disagree.
+    config = {
+      common.default = ["kde"];
+      kde.default = ["kde"];
+
+      # xdg-desktop-portal-hyprland implements no Settings interface at all, so
+      # the dark/light answer has to come from gtk -- which reads it from the
+      # dconf key set in home-manager/system/gtk.nix, not from any gtk3/gtk4
+      # settings.ini.
+      hyprland = {
+        default = ["hyprland" "gtk"];
+        "org.freedesktop.impl.portal.Settings" = ["gtk"];
+        "org.freedesktop.impl.portal.Notification" = ["wayle"];
+        "org.freedesktop.impl.portal.FileChooser" = ["kde"];
+      };
+    };
   };
 }

@@ -27,4 +27,15 @@ in {
     export QT_PLUGIN_PATH="${pkgs.kdePackages.qtstyleplugin-kvantum}/lib/qt-6/plugins''${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
     export QT_STYLE_OVERRIDE=kvantum
   '';
+
+  # Only a plasma session sources plasma-workspace/env, so hyprland needs the
+  # same two exports. QT_STYLE_OVERRIDE matters more there than under plasma:
+  # plasma-manager writes kdeglobals from a session autostart that does not run
+  # under hyprland, so on salo-pc's wiped root there is no widgetStyle=kvantum
+  # for the platform theme to read, and kvantum is also where the palette comes
+  # from.
+  wayland.windowManager.hyprland.settings.env = [
+    "QT_PLUGIN_PATH,${pkgs.kdePackages.qtstyleplugin-kvantum}/lib/qt-6/plugins"
+    "QT_STYLE_OVERRIDE,kvantum"
+  ];
 }

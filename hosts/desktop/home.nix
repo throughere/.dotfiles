@@ -3,4 +3,7 @@
   home.stateVersion = "26.05";
 
   my.moonlight.fps = 180;
+
+  # salo-laptop stays on plasma, so this is the only host with the session.
+  my.hyprland.enable = true;
 }

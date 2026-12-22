@@ -2,6 +2,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../manual-modules/impermanence
+    ./hyprland.nix
     ./remote-unlock.nix
   ];
 

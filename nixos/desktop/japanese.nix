@@ -55,6 +55,8 @@ in {
           };
           "Hotkey/EnumerateGroupForwardKeys"."0" = "Control+space";
           "Behavior/DisabledAddons"."0" = "kimpanel";
+          # duplicates wayle's keyboard-input module
+          "Behavior/DisabledAddons"."1" = "notificationitem";
         };
         inputMethod = {
           "Groups/0" = {
