@@ -4,6 +4,7 @@
     ../../manual-modules/impermanence
     ./hyprland.nix
     ./remote-unlock.nix
+    ./wifi.nix
   ];
 
   networking.hostName = "salo-pc";
