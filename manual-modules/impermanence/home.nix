@@ -27,13 +27,14 @@
       ".steam"
       ".local/share/PrismLauncher"
       ".local/share/TelegramDesktop"
+      ".config/Signal"
       ".config/whatsapp-electron"
       ".config/qBittorrent"
       ".local/share/qBittorrent"
 
       # Browsers -- programs.firefox sets configPath to .config/mozilla
       ".config/mozilla"
-      ".mozilla"
+      ".config/chromium"
 
       # remmina.pref holds `secret`, the key its saved connection passwords are
       # encrypted with, so it cannot be declared in this public repo: committing
