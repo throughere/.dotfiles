@@ -97,8 +97,6 @@
     ];
 
     files = [
-      ".claude.json"
-      ".bash_history"
       ".pulse-cookie"
     ];
   };
