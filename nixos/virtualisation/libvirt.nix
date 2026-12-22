@@ -1,4 +1,4 @@
-{pkgs, ...}: {
+{lib, ...}: {
   programs.virt-manager.enable = true;
 
   users.groups.libvirtd.members = ["salo"];
@@ -8,4 +8,6 @@
   virtualisation.libvirtd.qemu.swtpm.enable = true;
 
   virtualisation.spiceUSBRedirection.enable = true;
+
+  systemd.services.virtchd.path = lib.mkForce [];
 }
