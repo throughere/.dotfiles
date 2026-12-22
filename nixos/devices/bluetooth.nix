@@ -17,7 +17,17 @@
   # Matched on the device's own USB id (13d3:3617) rather than disabling
   # autosuspend globally via usbcore.autosuspend, which would also keep every
   # other USB device permanently awake.
+  #
+  # The udev rule alone loses the race regardless of ACTION: btusb calls
+  # usb_enable_autosuspend() on bind, and power/control went back to "auto"
+  # even with ACTION=="add|bind". Turning the driver's own knob off is the
+  # only thing that sticks -- /sys/module/btusb/parameters/enable_autosuspend
+  # reads N and the device keeps power/control=on.
+  boot.extraModprobeConfig = ''
+    options btusb enable_autosuspend=0
+  '';
+
   services.udev.extraRules = ''
-    ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="13d3", ATTR{idProduct}=="3617", TEST=="power/control", ATTR{power/control}="on"
+    ACTION=="add|bind", SUBSYSTEM=="usb", ATTR{idVendor}=="13d3", ATTR{idProduct}=="3617", TEST=="power/control", ATTR{power/control}="on"
   '';
 }
