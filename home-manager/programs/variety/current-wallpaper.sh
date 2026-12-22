@@ -53,3 +53,9 @@ fi
 
 # -n so an existing symlink is replaced rather than followed into its target dir.
 ln -sfn "$target" "$link"
+
+# plasma reads the symlink through its own wallpaper plugin (see
+# apply-plasma-wallpaper.sh). wayle takes a resolved path and crossfades to it.
+if [[ ${XDG_CURRENT_DESKTOP:-} == Hyprland ]]; then
+  wayle wallpaper set "$target" >/dev/null 2>&1 || true
+fi

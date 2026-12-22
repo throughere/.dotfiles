@@ -45,7 +45,10 @@
   systemd.user.services.variety = {
     Unit = {
       Description = "Variety wallpaper changer";
-      After = ["graphical-session.target" "plasma-plasmashell.service" "time-sync.target"];
+      After =
+        ["graphical-session.target" "plasma-plasmashell.service" "time-sync.target"]
+        # variety is a tray app, and under hyprland wayle is what hosts the tray.
+        ++ lib.optional config.my.hyprland.enable "wayle.service";
       Wants = ["time-sync.target"];
       PartOf = ["graphical-session.target"];
     };
@@ -72,7 +75,24 @@
   # setting lives in the unpersisted desktop-appletsrc and every boot starts on
   # plasma's stock image until variety changes it.
   systemd.user.services.variety-current-wallpaper = {
-    Unit.Description = "Point a stable path at variety's current wallpaper";
+    Unit = {
+      Description = "Point a stable path at variety's current wallpaper";
+      # Deliberately NOT After=wayle.service while also being WantedBy
+      # hyprland-session.target: wayle starts *after* that target, so the pair
+      # forms an ordering cycle and systemd resolves it by dropping wayle --
+      # booting with no bar at all. Ordering after the target alone is enough,
+      # and `wayle wallpaper set` just fails harmlessly if it loses the race.
+      After = ["hyprland-session.target"];
+      # Holding alt+shift+n trips systemd's default 5-starts-per-10s limit, and
+      # once it does the unit stops running at all -- so the wallpaper silently
+      # stops following variety. The white-fraction skip makes it worse by
+      # asking variety for another image, which fires the .path unit again.
+      StartLimitIntervalSec = 0;
+    };
+
+    # Also runs at login, not just when the .path unit fires: wayle starts with
+    # no wallpaper set, so something has to apply the last one.
+    Install.WantedBy = ["hyprland-session.target"];
     Service = {
       Type = "oneshot";
       ExecStart = "${pkgs.bash}/bin/bash ${./current-wallpaper.sh}";
@@ -80,11 +100,12 @@
         "WHITE_FRACTION_SCRIPT=${./white-fraction.py}"
         # Percentage of near-white background above which a wallpaper is skipped.
         "WHITE_FRACTION_MAX=60"
-        "PATH=${lib.makeBinPath [
-          (pkgs.python3.withPackages (ps: [ps.pillow]))
-          pkgs.variety
-          pkgs.coreutils
-        ]}"
+        "PATH=${lib.makeBinPath ([
+            (pkgs.python3.withPackages (ps: [ps.pillow]))
+            pkgs.variety
+            pkgs.coreutils
+          ]
+          ++ lib.optionals config.my.hyprland.enable [pkgs.wayle pkgs.awww])}"
       ];
     };
   };
@@ -98,6 +119,11 @@
       After = ["plasma-plasmashell.service" "variety-current-wallpaper.service"];
       Wants = ["variety-current-wallpaper.service"];
       PartOf = ["graphical-session.target"];
+      # graphical-session.target is also what hyprland binds to, where this
+      # would spend its whole 40s deadline talking to a plasmashell that is not
+      # running. Negated rather than ConditionEnvironment=...=KDE so a session
+      # that fails to export XDG_CURRENT_DESKTOP still gets the plasma path.
+      ConditionEnvironment = "!XDG_CURRENT_DESKTOP=Hyprland";
     };
 
     Install.WantedBy = ["graphical-session.target"];
