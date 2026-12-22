@@ -18,6 +18,26 @@ in {
     # example = prev.example.overrideAttrs (oldAttrs: rec {
     # ...
     # });
+
+    # kde-gtk-config's kded6 gtkconfig module rewrites
+    # ~/.config/gtk-{3,4}.0/{colors,gtk}.css and the GNOME color-scheme dconf
+    # key whenever any KDE app dbus-activates kded6 (opening a file from
+    # dolphin does). The rewrite trips every running GTK3 app's file monitor
+    # and segfaults it, and under hyprland it also flips them all to light.
+    # The module declares load-on-demand, so kded6rc autoload=false cannot stop
+    # it, and plasma6's excludePackages only filters its optionalPackages list.
+    # Drop just the kded plugin; the kcm and the rest of the package stay.
+    kdePackages =
+      prev.kdePackages
+      // {
+        kde-gtk-config = prev.kdePackages.kde-gtk-config.overrideAttrs (old: {
+          postInstall =
+            (old.postInstall or "")
+            + ''
+              rm "$out/lib/qt-6/plugins/kf6/kded/gtkconfig.so"
+            '';
+        });
+      };
   };
 
   # When applied, the unstable nixpkgs set (declared in the flake inputs) will
