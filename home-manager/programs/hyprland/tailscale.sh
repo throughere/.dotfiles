@@ -16,6 +16,30 @@ network_kind() {
   esac
 }
 
+network_icon() {
+  case $1 in
+  personal) echo person ;;
+  headscale) echo drive ;;
+  *) echo globe ;;
+  esac
+}
+
+menu_row() {
+  local name detail
+  name=$(jq -rn --arg s "$1" '$s | @html')
+  detail=$(jq -rn --arg s "$2" '$s | @html')
+  printf '%s\n<span size="small" alpha="60%%">%s</span>\\0icon\\x1f%s' "$name" "$detail" "$MENU_ICONS/$3.svg"
+}
+
+menu_x() {
+  local x
+  x=$(jq -n --argjson c "$(hyprctl cursorpos -j)" --argjson m "$(hyprctl monitors -j)" '
+    ($m[] | select(.focused)) as $f
+    | ($c.x - $f.x - 150) as $x
+    | [[$x, 10] | max, ($f.width / $f.scale) - 310] | min | floor' 2>/dev/null)
+  echo "${x:-10}"
+}
+
 notify() {
   notify-send -a Tailscale "$@"
 }
@@ -55,22 +79,38 @@ menu)
     notify -u critical "Cannot list networks" "Run once per network: sudo tailscale set --operator=$USER"
     exit 1
   }
-  running=$(tailscale status --json 2>/dev/null | jq -r '.BackendState')
+  st=$(tailscale status --json 2>/dev/null)
+  running=$(jq -r '.BackendState' <<<"$st")
 
   mapfile -t ids < <(jq -r '.[].id' <<<"$profiles")
-  mapfile -t labels < <(jq -c '.[]' <<<"$profiles" | while read -r p; do
-    mark="○"
-    [[ $(jq -r '.selected' <<<"$p") == true ]] && mark="●"
-    echo "$mark  $(label_of <<<"$p")"
-  done)
+  current=0
+  rows=()
+  for i in "${!ids[@]}"; do
+    p=$(jq -c ".[$i]" <<<"$profiles")
+    detail="Click to switch"
+    if [[ $(jq -r '.selected' <<<"$p") == true ]]; then
+      current=$i
+      detail="Off"
+      [[ $running == Running ]] && detail="Connected"
+    fi
+    icon=$(network_icon "$(network_kind "$(jq -r '.tailnet // ""' <<<"$p")")")
+    rows+=("$(menu_row "$(label_of <<<"$p")" "$detail" "$icon")")
+  done
 
   if [[ $running == Running ]]; then
-    labels+=("⏻  Disconnect")
+    online=$(jq -r '[.Peer // {} | .[] | select(.Online)] | length | "\(.) device\(if . == 1 then "" else "s" end) online"' <<<"$st")
+    rows+=("$(menu_row Disconnect "$online" power)")
   else
-    labels+=("⏻  Connect")
+    rows+=("$(menu_row Connect "Tailscale is off" power)")
   fi
 
-  idx=$(printf '%s\n' "${labels[@]}" | rofi -dmenu -i -p Tailscale -format i -no-custom) || exit 0
+  idx=$(
+    printf '%b\x1e' "${rows[@]}" |
+      rofi -dmenu -i -p Tailscale -format i -no-custom -markup-rows -sep '\x1e' -eh 2 \
+        -show-icons -no-sidebar-mode -hover-select -me-select-entry "" -me-accept-entry MousePrimary \
+        -l "${#rows[@]}" -selected-row "$current" -theme "$MENU_THEME" \
+        -theme-str "window { x-offset: $(menu_x)px; }"
+  ) || exit 0
   [[ -z $idx ]] && exit 0
 
   if ((idx == ${#ids[@]})); then

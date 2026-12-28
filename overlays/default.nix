@@ -22,6 +22,11 @@ in {
     inherit (hyprlandPkgs) hyprland;
     hyprliquid = hyprlandPkgs.callPackage ../pkgs/hyprliquid {};
 
+    wayle = prev.wayle.overrideAttrs (old: {
+      patches = (old.patches or []) ++ [../pkgs/wayle/menus.patch];
+      doCheck = false;
+    });
+
     # example = prev.example.overrideAttrs (oldAttrs: rec {
     # ...
     # });
