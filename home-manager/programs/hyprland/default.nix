@@ -337,6 +337,12 @@ in {
       '';
     };
 
+    xdg.configFile."hypr/xdph.conf".text = ''
+      screencopy {
+        cursor_mode = 2
+      }
+    '';
+
     home.packages = with pkgs; [
       blueman
       grim
