@@ -116,3 +116,108 @@ menubutton.bar-button image,
         background-image: radial-gradient(circle, var(--yellow) 2.5px, transparent 3.5px);
     }
 }
+
+$spring: cubic-bezier(0.3, 1.7, 0.5, 1);
+$bubble: radial-gradient(circle, rgba(255, 255, 255, 0.18) 19px, transparent 20px);
+$bubble-pressed: radial-gradient(circle, rgba(255, 255, 255, 0.3) 19px, transparent 20px);
+
+.workspaces,
+.bar-container,
+.bar-group,
+menubutton.bar-button > button.toggle {
+    transition: background-color 200ms ease-out;
+}
+
+.workspaces:hover,
+.bar-container:hover,
+.bar-group:hover,
+menubutton.bar-button:hover > button.toggle {
+    background-color: rgba(255, 255, 255, 0.1);
+    filter: none;
+}
+
+menubutton.bar-button > button.toggle image,
+menubutton.bar-button .bar-button-label,
+.systray-item image,
+.workspace .workspace-label {
+    transition:
+        transform 260ms $spring,
+        color 160ms ease-out;
+}
+
+menubutton.bar-button:hover > button.toggle image,
+.systray-item:hover image {
+    transform: scale(1.14);
+}
+
+menubutton.bar-button:active > button.toggle image,
+.systray-item:active image {
+    transform: scale(0.88);
+    transition-duration: 90ms;
+}
+
+.bar-group menubutton.bar-button > button.toggle {
+    background-position: center;
+    background-repeat: no-repeat;
+    transition: background-image 160ms ease-out;
+}
+
+.bar-group menubutton.bar-button:hover > button.toggle {
+    background-color: transparent;
+    background-image: $bubble;
+}
+
+.bar-group menubutton.bar-button:active > button.toggle {
+    background-image: $bubble-pressed;
+}
+
+.bar-group .custom.app menubutton.bar-button:hover > button.toggle {
+    background-image: none;
+}
+
+.bar-group .custom.app menubutton.bar-button:hover > button.toggle image {
+    transform: translateY(-2px) scale(1.22);
+}
+
+.bar-group .custom.app menubutton.bar-button:active > button.toggle image {
+    transform: scale(0.9);
+}
+
+.workspace:hover:not(.active) {
+    background-color: rgba(255, 255, 255, 0.18);
+
+    .workspace-label {
+        color: #ffffff;
+        transform: translateY(1px) scale(1.14);
+    }
+}
+
+.workspace:active .workspace-label {
+    transform: translateY(1px) scale(0.88);
+}
+
+.notification menubutton.bar-button:hover > button.toggle image {
+    transform-origin: 50% 15%;
+    animation: bell-ring 700ms ease-in-out;
+}
+
+@keyframes bell-ring {
+    0% {
+        transform: rotate(0deg);
+    }
+    20% {
+        transform: rotate(16deg);
+    }
+    40% {
+        transform: rotate(-13deg);
+    }
+    60% {
+        transform: rotate(8deg);
+    }
+    80% {
+        transform: rotate(-4deg);
+    }
+    100% {
+        transform: rotate(0deg);
+    }
+}
