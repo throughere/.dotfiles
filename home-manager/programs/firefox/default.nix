@@ -53,7 +53,7 @@ in {
         "browser.theme.toolbar-theme" = 0; # dark
         "findbar.highlightAll" = true;
         "accessibility.typeaheadfind.flashBar" = 0;
-        "sidebar.visibility" = "hide-sidebar";
+        "sidebar.visibility" = "expand-on-hover";
         "browser.ml.linkPreview.collapsed" = true;
         "extensions.pictureinpicture.enable_picture_in_picture_overrides" = true;
       };
