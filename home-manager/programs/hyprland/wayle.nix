@@ -9,7 +9,13 @@
     exec ${pkgs.bash}/bin/bash ${./keybinds.sh} | less -R
   '';
 
-  keybinds = "${pkgs.alacritty}/bin/alacritty --class hypr-keybinds --title Keybinds -o window.padding.x=24 -o window.padding.y=18 -e ${cheatsheet}";
+  keybinds = toString (pkgs.writeShellScript "wayle-keybinds" ''
+    export PATH=${lib.makeBinPath [pkgs.hyprland pkgs.jq pkgs.alacritty]}
+    if hyprctl clients -j | jq -e 'any(.class == "hypr-keybinds")' > /dev/null; then
+      exec hyprctl dispatch closewindow class:hypr-keybinds
+    fi
+    exec alacritty --class hypr-keybinds --title Keybinds -o window.padding.x=24 -o window.padding.y=18 -e ${cheatsheet}
+  '');
 
   kbLayout = toString (pkgs.writeShellScript "wayle-keyboard-layout" ''
     export PATH=${lib.makeBinPath [pkgs.fcitx5 pkgs.coreutils]}
