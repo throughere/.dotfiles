@@ -3,6 +3,8 @@
     packages = with pkgs; [
       meslo-lgs-nf
       fantasque-sans-mono
+      inter
+      jetbrains-mono
       carlito
       dejavu_fonts
       noto-fonts-cjk-sans
