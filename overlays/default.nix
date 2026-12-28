@@ -23,7 +23,7 @@ in {
     hyprliquid = hyprlandPkgs.callPackage ../pkgs/hyprliquid {};
 
     wayle = prev.wayle.overrideAttrs (old: {
-      patches = (old.patches or []) ++ [../pkgs/wayle/menus.patch ../pkgs/wayle/tunnels.patch];
+      patches = (old.patches or []) ++ [../pkgs/wayle/menus.patch ../pkgs/wayle/tunnels.patch ../pkgs/wayle/rows.patch];
       doCheck = false;
     });
 

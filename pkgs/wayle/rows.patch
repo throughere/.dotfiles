@@ -1,0 +1,48 @@
+--- a/crates/wayle-shell/src/shell/bar/dropdowns/audio/main_section/default_devices/volume_section/mod.rs
++++ b/crates/wayle-shell/src/shell/bar/dropdowns/audio/main_section/default_devices/volume_section/mod.rs
+@@ -59,6 +59,7 @@
+                     add_css_class: "audio-device-info",
+                     set_orientation: gtk::Orientation::Vertical,
+                     set_hexpand: true,
++                    set_valign: gtk::Align::Center,
+ 
+                     gtk::Label {
+                         add_css_class: "audio-device-label",
+--- a/crates/wayle-shell/src/shell/bar/dropdowns/network/active_connections/mod.rs
++++ b/crates/wayle-shell/src/shell/bar/dropdowns/network/active_connections/mod.rs
+@@ -81,6 +81,7 @@
+                         add_css_class: "network-connection-info",
+                         set_orientation: gtk::Orientation::Vertical,
+                         set_hexpand: true,
++                        set_valign: gtk::Align::Center,
+ 
+                         #[name = "wired_name"]
+                         gtk::Label {
+@@ -136,6 +137,7 @@
+                         add_css_class: "network-connection-info",
+                         set_orientation: gtk::Orientation::Vertical,
+                         set_hexpand: true,
++                        set_valign: gtk::Align::Center,
+ 
+                         #[name = "wifi_name"]
+                         gtk::Label {
+--- a/crates/wayle-shell/src/shell/bar/dropdowns/network/available_networks/network_item.rs
++++ b/crates/wayle-shell/src/shell/bar/dropdowns/network/available_networks/network_item.rs
+@@ -62,6 +62,7 @@
+                 add_css_class: "network-item-info",
+                 set_orientation: gtk::Orientation::Vertical,
+                 set_hexpand: true,
++                set_valign: gtk::Align::Center,
+ 
+                 #[name = "ssid_label"]
+                 gtk::Label {
+--- a/crates/wayle-shell/src/shell/bar/dropdowns/network/password_form/mod.rs
++++ b/crates/wayle-shell/src/shell/bar/dropdowns/network/password_form/mod.rs
+@@ -57,6 +57,7 @@
+                     add_css_class: "network-password-info",
+                     set_orientation: gtk::Orientation::Vertical,
+                     set_hexpand: true,
++                    set_valign: gtk::Align::Center,
+ 
+                     #[name = "header_ssid"]
+                     gtk::Label {
