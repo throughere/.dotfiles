@@ -22,6 +22,7 @@
       # General
       "editor.fontSize" = 16;
       "editor.fontFamily" = "'Jetbrains Mono', 'monospace', monospace";
+      "terminal.external.linuxExec" = "alacritty";
       "terminal.integrated.fontSize" = 14;
       "terminal.integrated.fontFamily" = "'JetBrainsMono Nerd Font', 'monospace', monospace";
       "window.zoomLevel" = 1;

@@ -20,4 +20,9 @@
 
     mouse.hide_when_typing = false;
   };
+
+  programs.plasma.configFile.kdeglobals.General = {
+    TerminalApplication = "alacritty";
+    TerminalService = "Alacritty.desktop";
+  };
 }

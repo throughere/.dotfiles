@@ -7,6 +7,13 @@
 in {
   environment.etc."xdg/menus/applications.menu".source = "${pkgs.kdePackages.plasma-workspace}/etc/xdg/menus/plasma-applications.menu";
 
+  environment.sessionVariables.TERMINAL = "alacritty";
+
+  xdg.terminal-exec = {
+    enable = true;
+    settings.default = ["Alacritty.desktop"];
+  };
+
   xdg.mime.defaultApplications =
     open "firefox.desktop" [
       "x-scheme-handler/http"
