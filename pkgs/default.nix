@@ -1,5 +1,7 @@
 pkgs: {
   arctracker-link = pkgs.callPackage ./arctracker-link {};
+  glass-icons = pkgs.callPackage ./glass-icons {};
+  glass-kvantum = pkgs.callPackage ./glass-kvantum {};
   uv = pkgs.callPackage ./uv.nix {};
 
   # NixOS/nixpkgs#589090 (equibop 3.2.2 -> 3.3.4), vendored until it lands.
