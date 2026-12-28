@@ -271,7 +271,7 @@ in {
           "SUPER ALT, equal, exec, ${zoom} 0.5"
           "SUPER ALT, minus, exec, ${zoom} -0.5"
 
-          "SUPER, Y, exec, ${pkgs.cliphist}/bin/cliphist list | ${rofi} -dmenu -display-columns 2 | ${pkgs.cliphist}/bin/cliphist decode | ${pkgs.wl-clipboard}/bin/wl-copy"
+          "SUPER, Y, exec, ${pkgs.cliphist}/bin/cliphist list | ${rofi} -dmenu -p Clipboard -display-columns 2 | ${pkgs.cliphist}/bin/cliphist decode | ${pkgs.wl-clipboard}/bin/wl-copy"
         ];
 
         # Meta on its own opened kickoff in plasma; bindr fires on release, which
