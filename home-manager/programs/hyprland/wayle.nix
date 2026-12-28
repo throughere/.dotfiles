@@ -111,10 +111,10 @@
     exec ${pkgs.bash}/bin/bash ${./tailscale.sh} "$@"
   '');
 
-  microphone = toString (pkgs.writeShellScript "wayle-microphone" ''
-    export PATH=${lib.makeBinPath [pkgs.wireplumber pkgs.pulseaudio]}
-    exec ${pkgs.bash}/bin/bash ${./microphone.sh}
-  '');
+  microphone = pkgs.writeShellScript "wayle-microphone" ''
+    export PATH=${lib.makeBinPath [pkgs.wireplumber pkgs.pulseaudio pkgs.pipewire]}
+    exec ${pkgs.python3.withPackages (p: [p.webrtcvad])}/bin/python3 ${./microphone.py}
+  '';
 
   wpctl = "${pkgs.wireplumber}/bin/wpctl";
 
@@ -395,12 +395,13 @@ in {
               (statusModule
                 // {
                   id = "microphone";
-                  command = microphone;
+                  command = toString microphone;
                   mode = "watch";
                   restart-policy = "on-exit";
                   class-format = "microphone-{{ alt }}";
                   icon-map = {
                     live = "ios-mic-symbolic";
+                    speaking = "ios-mic-symbolic";
                     default = "ios-mic-slash-symbolic";
                   };
                   left-click = "dropdown:audio";
