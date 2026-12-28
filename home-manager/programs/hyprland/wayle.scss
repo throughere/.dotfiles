@@ -95,8 +95,6 @@ menubutton.bar-button image,
     }
 }
 
-.custom.vpn-disconnected,
-.custom.tailscale-off,
 .custom.microphone-muted,
 .custom.microphone-missing {
     menubutton.bar-button > button.toggle image {
@@ -104,14 +102,17 @@ menubutton.bar-button image,
     }
 }
 
-.custom.vpn-connected menubutton.bar-button > button.toggle image {
-    color: var(--green);
-}
-
-.custom.tailscale-locked menubutton.bar-button > button.toggle image {
-    color: var(--yellow);
-}
-
 .custom.microphone-speaking menubutton.bar-button > button.toggle image {
     color: var(--red);
+}
+
+.custom.tunnel {
+    background-image: radial-gradient(circle, var(--green) 2.5px, transparent 3.5px);
+    background-position: 78% 20%;
+    background-repeat: no-repeat;
+    background-size: 8px 8px;
+
+    &.locked {
+        background-image: radial-gradient(circle, var(--yellow) 2.5px, transparent 3.5px);
+    }
 }

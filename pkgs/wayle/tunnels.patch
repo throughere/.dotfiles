@@ -1,0 +1,463 @@
+--- a/crates/wayle-shell/src/shell/bar/dropdowns/network/mod.rs
++++ b/crates/wayle-shell/src/shell/bar/dropdowns/network/mod.rs
+@@ -5,6 +5,7 @@
+ mod messages;
+ mod methods;
+ mod password_form;
++mod tunnels;
+ mod watchers;
+ 
+ use std::sync::Arc;
+@@ -21,6 +22,7 @@
+         AvailableNetworks, AvailableNetworksInit, AvailableNetworksInput, AvailableNetworksOutput,
+     },
+     messages::{NetworkDropdownCmd, NetworkDropdownInit, NetworkDropdownMsg},
++    tunnels::{Tunnels, TunnelsInput},
+ };
+ use crate::{i18n::t, shell::bar::dropdowns::scaled_dimension};
+ 
+@@ -34,6 +36,7 @@
+     scanning: bool,
+     active_connections: Controller<ActiveConnections>,
+     available_networks: Controller<AvailableNetworks>,
++    tunnels: Controller<Tunnels>,
+     wifi_watcher: WatcherToken,
+ }
+ 
+@@ -116,6 +119,9 @@
+                     active_connections_widget -> gtk::Box {},
+ 
+                     #[local_ref]
++                    tunnels_widget -> gtk::Box {},
++
++                    #[local_ref]
+                     available_networks_widget -> gtk::Box {
+                         set_vexpand: true,
+                     },
+@@ -126,7 +132,7 @@
+ 
+     fn init(
+         init: Self::Init,
+-        _root: Self::Root,
++        root: Self::Root,
+         sender: ComponentSender<Self>,
+     ) -> ComponentParts<Self> {
+         let active_connections = ActiveConnections::builder()
+@@ -141,6 +147,17 @@
+             })
+             .forward(sender.input_sender(), NetworkDropdownMsg::AvailableNetworks);
+ 
++        let tunnels = Tunnels::builder().launch(()).detach();
++        for shown in [true, false] {
++            let input = tunnels.sender().clone();
++            let notify = move |_: &gtk::Popover| input.emit(TunnelsInput::Shown(shown));
++            if shown {
++                root.connect_map(notify);
++            } else {
++                root.connect_unmap(notify);
++            }
++        }
++
+         let wifi = init.network.wifi.get();
+         let wifi_available = wifi.is_some();
+         let wifi_enabled = wifi.as_ref().is_some_and(|wifi| wifi.enabled.get());
+@@ -157,6 +174,7 @@
+             scanning: false,
+             active_connections,
+             available_networks,
++            tunnels,
+             wifi_watcher: WatcherToken::new(),
+         };
+ 
+@@ -164,6 +182,7 @@
+ 
+         let active_connections_widget = model.active_connections.widget();
+         let available_networks_widget = model.available_networks.widget();
++        let tunnels_widget = model.tunnels.widget();
+         let widgets = view_output!();
+ 
+         ComponentParts { model, widgets }
+--- a/crates/wayle-shell/src/shell/bar/dropdowns/network/tunnels.rs
++++ b/crates/wayle-shell/src/shell/bar/dropdowns/network/tunnels.rs
+@@ -0,0 +1,381 @@
++use std::{env, process::Stdio, time::Duration};
++
++use gtk::{pango, prelude::*};
++use relm4::{gtk, prelude::*};
++use serde::Deserialize;
++use tokio::process::Command;
++use tracing::warn;
++use wayle_widgets::{WatcherToken, prelude::*};
++
++const COMMAND_ENV: &str = "WAYLE_TUNNELS";
++const POLL_INTERVAL: Duration = Duration::from_secs(2);
++
++#[derive(Debug, Clone, PartialEq, Deserialize)]
++pub(crate) struct Section {
++    title: String,
++    rows: Vec<Row>,
++}
++
++#[derive(Debug, Clone, PartialEq, Deserialize)]
++struct Row {
++    id: String,
++    icon: String,
++    name: String,
++    detail: String,
++    pending: String,
++    active: bool,
++    #[serde(default)]
++    choice: bool,
++}
++
++struct RowWidgets {
++    id: String,
++    button: gtk::Button,
++    icon: gtk::Image,
++    name: gtk::Label,
++    detail: gtk::Label,
++    switch: gtk::Switch,
++    check: gtk::Image,
++}
++
++struct Pending {
++    section: String,
++    id: String,
++    active: bool,
++}
++
++pub(crate) struct Tunnels {
++    command: Option<String>,
++    root: gtk::Box,
++    sections: Vec<Section>,
++    rows: Vec<RowWidgets>,
++    pending: Vec<Pending>,
++    poll: WatcherToken,
++}
++
++#[derive(Debug)]
++pub(crate) enum TunnelsInput {
++    Shown(bool),
++    Activate(String),
++}
++
++#[derive(Debug)]
++pub(crate) enum TunnelsCmd {
++    Loaded(Vec<Section>),
++    Finished(String, Option<Vec<Section>>),
++}
++
++impl Component for Tunnels {
++    type Init = ();
++    type Input = TunnelsInput;
++    type Output = ();
++    type CommandOutput = TunnelsCmd;
++    type Root = gtk::Box;
++    type Widgets = ();
++
++    fn init_root() -> Self::Root {
++        gtk::Box::builder()
++            .orientation(gtk::Orientation::Vertical)
++            .visible(false)
++            .build()
++    }
++
++    fn init(
++        _init: Self::Init,
++        root: Self::Root,
++        sender: ComponentSender<Self>,
++    ) -> ComponentParts<Self> {
++        let command = env::var(COMMAND_ENV)
++            .ok()
++            .filter(|command| !command.is_empty());
++
++        if let Some(command) = command.clone() {
++            sender.command(move |out, _shutdown| async move {
++                if let Some(sections) = list(&command).await {
++                    let _ = out.send(TunnelsCmd::Loaded(sections));
++                }
++            });
++        }
++
++        let model = Self {
++            command,
++            root,
++            sections: Vec::new(),
++            rows: Vec::new(),
++            pending: Vec::new(),
++            poll: WatcherToken::new(),
++        };
++
++        ComponentParts { model, widgets: () }
++    }
++
++    fn update(&mut self, msg: Self::Input, sender: ComponentSender<Self>, _root: &Self::Root) {
++        let Some(command) = self.command.clone() else {
++            return;
++        };
++
++        match msg {
++            TunnelsInput::Shown(shown) => {
++                let token = self.poll.reset();
++                if !shown {
++                    return;
++                }
++
++                sender.command(move |out, _shutdown| async move {
++                    loop {
++                        let sections = tokio::select! {
++                            () = token.cancelled() => return,
++                            sections = list(&command) => sections,
++                        };
++                        if let Some(sections) = sections
++                            && out.send(TunnelsCmd::Loaded(sections)).is_err()
++                        {
++                            return;
++                        }
++                        tokio::select! {
++                            () = token.cancelled() => return,
++                            () = tokio::time::sleep(POLL_INTERVAL) => {}
++                        }
++                    }
++                });
++            }
++
++            TunnelsInput::Activate(id) => {
++                let Some((section, row)) = self.find(&id) else {
++                    return;
++                };
++                let busy = self
++                    .pending
++                    .iter()
++                    .any(|pending| pending.section == section.title);
++                if busy || (row.choice && row.active) {
++                    return;
++                }
++
++                let pending = Pending {
++                    section: section.title.clone(),
++                    id: id.clone(),
++                    active: row.choice || !row.active,
++                };
++                self.pending.push(pending);
++                self.refresh();
++
++                sender.command(move |out, _shutdown| async move {
++                    activate(&command, &id).await;
++                    let sections = list(&command).await;
++                    let _ = out.send(TunnelsCmd::Finished(id, sections));
++                });
++            }
++        }
++    }
++
++    fn update_cmd(
++        &mut self,
++        msg: Self::CommandOutput,
++        sender: ComponentSender<Self>,
++        _root: &Self::Root,
++    ) {
++        let sections = match msg {
++            TunnelsCmd::Loaded(sections) => Some(sections),
++            TunnelsCmd::Finished(id, sections) => {
++                self.pending.retain(|pending| pending.id != id);
++                sections
++            }
++        };
++
++        if let Some(sections) = sections {
++            let same_rows = layout(&sections).eq(layout(&self.sections));
++            self.sections = sections;
++            if !same_rows {
++                self.rebuild(&sender);
++            }
++        }
++
++        self.refresh();
++    }
++}
++
++impl Tunnels {
++    fn find(&self, id: &str) -> Option<(&Section, &Row)> {
++        self.sections.iter().find_map(|section| {
++            let row = section.rows.iter().find(|row| row.id == id)?;
++            Some((section, row))
++        })
++    }
++
++    fn rebuild(&mut self, sender: &ComponentSender<Self>) {
++        while let Some(child) = self.root.first_child() {
++            self.root.remove(&child);
++        }
++        self.rows.clear();
++
++        for section in &self.sections {
++            let title = gtk::Label::builder()
++                .label(&section.title)
++                .halign(gtk::Align::Start)
++                .css_classes(["section-label"])
++                .build();
++            self.root.append(&title);
++
++            let card = Card::init(());
++            card.add_css_class("network-connections-group");
++            card.set_orientation(gtk::Orientation::Vertical);
++            card.set_overflow(gtk::Overflow::Hidden);
++
++            for row in &section.rows {
++                let widgets = RowWidgets::new(row, sender);
++                card.append(&widgets.button);
++                self.rows.push(widgets);
++            }
++            self.root.append(&*card);
++        }
++
++        self.root.set_visible(!self.rows.is_empty());
++    }
++
++    fn refresh(&self) {
++        for widgets in &self.rows {
++            let Some((section, row)) = self.find(&widgets.id) else {
++                continue;
++            };
++            let in_section = self
++                .pending
++                .iter()
++                .find(|pending| pending.section == section.title);
++            let pending = in_section.filter(|pending| pending.id == row.id);
++            let replaced = row.choice
++                && in_section.is_some_and(|pending| {
++                    pending.id != row.id
++                        && self.find(&pending.id).is_some_and(|(_, row)| row.choice)
++                });
++            let active = pending.map_or(row.active && !replaced, |pending| pending.active);
++            widgets.show(row, active, pending.is_some());
++        }
++    }
++}
++
++impl RowWidgets {
++    fn new(row: &Row, sender: &ComponentSender<Tunnels>) -> Self {
++        let icon = gtk::Image::new();
++        let icon_container = gtk::Box::builder()
++            .css_classes(["network-connection-icon"])
++            .valign(gtk::Align::Center)
++            .build();
++        icon_container.append(&icon);
++
++        let label = |class: &str| {
++            gtk::Label::builder()
++                .css_classes([class])
++                .xalign(0.0)
++                .ellipsize(pango::EllipsizeMode::End)
++                .build()
++        };
++        let name = label("network-connection-name");
++        let detail = label("network-connection-detail");
++        let info = gtk::Box::builder()
++            .css_classes(["network-connection-info"])
++            .orientation(gtk::Orientation::Vertical)
++            .valign(gtk::Align::Center)
++            .hexpand(true)
++            .build();
++        info.append(&name);
++        info.append(&detail);
++
++        let switch = gtk::Switch::builder()
++            .valign(gtk::Align::Center)
++            .can_target(false)
++            .can_focus(false)
++            .visible(!row.choice)
++            .build();
++        let check = gtk::Image::builder()
++            .icon_name("tb-check-symbolic")
++            .css_classes(["network-tunnel-check"])
++            .valign(gtk::Align::Center)
++            .build();
++
++        let content = gtk::Box::new(gtk::Orientation::Horizontal, 0);
++        content.append(&icon_container);
++        content.append(&info);
++        content.append(&switch);
++        content.append(&check);
++
++        let button = gtk::Button::builder()
++            .css_classes(["network-connection-card", "network-tunnel"])
++            .child(&content)
++            .build();
++        button.set_cursor_from_name(Some("pointer"));
++
++        let input = sender.input_sender().clone();
++        let id = row.id.clone();
++        button.connect_clicked(move |_| input.emit(TunnelsInput::Activate(id.clone())));
++
++        Self {
++            id: row.id.clone(),
++            button,
++            icon,
++            name,
++            detail,
++            switch,
++            check,
++        }
++    }
++
++    fn show(&self, row: &Row, active: bool, pending: bool) {
++        let detail = if pending { &row.pending } else { &row.detail };
++
++        self.icon.set_icon_name(Some(&row.icon));
++        self.name.set_label(&row.name);
++        self.detail.set_label(detail);
++        self.detail.set_visible(!detail.is_empty());
++        self.switch.set_active(active);
++        self.check.set_visible(row.choice);
++        self.check.set_opacity(if active { 1.0 } else { 0.0 });
++
++        for (class, enabled) in [("active", active), ("pending", pending)] {
++            if enabled {
++                self.button.add_css_class(class);
++            } else {
++                self.button.remove_css_class(class);
++            }
++        }
++    }
++}
++
++fn layout(sections: &[Section]) -> impl Iterator<Item = (&str, &str, bool)> {
++    sections.iter().flat_map(|section| {
++        section
++            .rows
++            .iter()
++            .map(|row| (section.title.as_str(), row.id.as_str(), row.choice))
++    })
++}
++
++async fn list(command: &str) -> Option<Vec<Section>> {
++    let output = Command::new(command)
++        .arg("list")
++        .stdin(Stdio::null())
++        .stderr(Stdio::null())
++        .kill_on_drop(true)
++        .output()
++        .await
++        .inspect_err(|err| warn!(error = %err, "cannot list tunnels"))
++        .ok()?;
++
++    serde_json::from_slice(&output.stdout)
++        .inspect_err(|err| warn!(error = %err, "cannot parse tunnels"))
++        .ok()
++}
++
++async fn activate(command: &str, id: &str) {
++    let result = Command::new(command)
++        .args(["activate", id])
++        .stdin(Stdio::null())
++        .stdout(Stdio::null())
++        .stderr(Stdio::null())
++        .status()
++        .await;
++
++    if let Err(err) = result {
++        warn!(error = %err, id, "cannot switch tunnel");
++    }
++}

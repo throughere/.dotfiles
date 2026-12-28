@@ -22,11 +22,6 @@
     exec ${pkgs.bash}/bin/bash ${./keyboard-layout.sh}
   '');
 
-  vpn = toString (pkgs.writeShellScript "wayle-vpn" ''
-    export PATH=${lib.makeBinPath [pkgs.networkmanager pkgs.gawk pkgs.libnotify]}
-    exec ${pkgs.bash}/bin/bash ${./vpn.sh} "$@"
-  '');
-
   bundledIcons = {
     battery-0 = ["tb-battery-vertical"];
     battery-1 = ["tb-battery-vertical-1"];
@@ -97,19 +92,10 @@
     bundledIcons)}
   '';
 
-  menuIcons = pkgs.runCommandLocal "tailscale-menu-icons" {} ''
-    mkdir $out
-    for name in person drive globe power; do
-      sed 's/#000/#fff/g' ${./icons}/ios-$name-symbolic.svg > $out/$name.svg
-    done
+  network = pkgs.writeShellScript "wayle-network" ''
+    export PATH=${lib.makeBinPath [pkgs.networkmanager pkgs.tailscale pkgs.jq pkgs.gawk pkgs.gnugrep pkgs.gnused pkgs.coreutils pkgs.libnotify]}
+    exec ${pkgs.bash}/bin/bash ${./network.sh} "$@"
   '';
-
-  tailscale = toString (pkgs.writeShellScript "wayle-tailscale" ''
-    export PATH=${lib.makeBinPath [pkgs.tailscale pkgs.jq pkgs.gnugrep pkgs.coreutils pkgs.libnotify pkgs.hyprland config.programs.rofi.finalPackage]}
-    export MENU_THEME=${./tailscale.rasi}
-    export MENU_ICONS=${menuIcons}
-    exec ${pkgs.bash}/bin/bash ${./tailscale.sh} "$@"
-  '');
 
   microphone = pkgs.writeShellScript "wayle-microphone" ''
     export PATH=${lib.makeBinPath [pkgs.wireplumber pkgs.pulseaudio pkgs.pipewire]}
@@ -155,6 +141,7 @@ in {
     # after a system switch -- put it straight on the unit's PATH.
     systemd.user.services.wayle.Service.Environment = [
       "PATH=${lib.makeBinPath [pkgs.awww pkgs.coreutils]}:/run/current-system/sw/bin"
+      "WAYLE_TUNNELS=${network}"
     ];
 
     systemd.user.services.wayle-app-strip = {
@@ -247,7 +234,7 @@ in {
               right = [
                 {
                   name = "status";
-                  modules = ["custom-vpn" "custom-tailscale" "network" "bluetooth" "custom-microphone" "volume"];
+                  modules = ["custom-network" "bluetooth" "custom-microphone" "volume"];
                 }
                 "clock"
                 "notifications"
@@ -290,19 +277,6 @@ in {
               disconnected-icon = "ios-bluetooth-symbolic";
               connected-icon = "ios-bluetooth-connected-symbolic";
               searching-icon = "ios-bluetooth-symbolic";
-            };
-
-          network =
-            statusModule
-            // {
-              wired-connected-icon = "ios-network-symbolic";
-              wired-acquiring-icon = "ios-network-symbolic";
-              wired-disconnected-icon = "ios-network-slash-symbolic";
-              wifi-disabled-icon = "ios-wifi-slash-symbolic";
-              wifi-offline-icon = "ios-wifi-slash-symbolic";
-              wifi-acquiring-icon = "ios-wifi-weak-symbolic";
-              wifi-connected-icon = "ios-wifi-symbolic";
-              wifi-signal-icons = ["ios-wifi-weak-symbolic" "ios-wifi-ok-symbolic" "ios-wifi-good-symbolic" "ios-wifi-symbolic"];
             };
 
           media = {
@@ -360,37 +334,20 @@ in {
               }
               (statusModule
                 // {
-                  id = "vpn";
-                  class-format = "vpn-{{ alt }}";
-                  command = "${vpn} status";
-                  mode = "poll";
-                  interval-ms = 5000;
+                  id = "network";
+                  command = "${network} watch";
+                  mode = "watch";
+                  restart-policy = "on-exit";
                   icon-map = {
-                    connected = "ios-lock-symbolic";
-                    disconnected = "ios-lock-slash-symbolic";
-                    default = "ios-lock-slash-symbolic";
+                    wired = "ios-network-symbolic";
+                    wifi-1 = "ios-wifi-weak-symbolic";
+                    wifi-2 = "ios-wifi-ok-symbolic";
+                    wifi-3 = "ios-wifi-good-symbolic";
+                    wifi-4 = "ios-wifi-symbolic";
+                    connecting = "ios-wifi-weak-symbolic";
+                    default = "ios-network-slash-symbolic";
                   };
-                  tooltip-format = "{{ tooltip }}";
-                  left-click = "${vpn} toggle";
-                })
-              (statusModule
-                // {
-                  id = "tailscale";
-                  class-format = "tailscale-{{ alt }}";
-                  command = "${tailscale} status";
-                  mode = "poll";
-                  interval-ms = 5000;
-                  icon-map = {
-                    personal = "ios-person-symbolic";
-                    headscale = "ios-drive-symbolic";
-                    shared = "ios-globe-symbolic";
-                    locked = "ios-warning-symbolic";
-                    off = "ios-cloud-slash-symbolic";
-                    default = "ios-cloud-slash-symbolic";
-                  };
-                  left-click = "${tailscale} menu";
-                  right-click = "${tailscale} toggle";
-                  on-action = "${tailscale} status";
+                  left-click = "dropdown:network";
                 })
               (statusModule
                 // {

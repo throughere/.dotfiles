@@ -112,6 +112,47 @@ popover.dropdown {
         -gtk-icon-size: 22px;
     }
 
+    button.network-tunnel {
+        all: unset;
+        padding: 10px 12px;
+        transition: background-color 160ms ease-out;
+
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        &:active {
+            background-color: rgba(255, 255, 255, 0.14);
+        }
+
+        .network-connection-icon {
+            background-color: var(--bg-overlay);
+            transition: background-color 200ms ease-out;
+        }
+
+        &.active .network-connection-icon {
+            background-color: #ffffff;
+
+            image {
+                color: #1c1c1e;
+            }
+        }
+
+        &.pending .network-connection-detail {
+            color: var(--yellow);
+        }
+
+        switch {
+            margin-left: 12px;
+        }
+
+        .network-tunnel-check {
+            margin: 0 8px;
+            color: #ffffff;
+            -gtk-icon-size: 20px;
+        }
+    }
+
     .audio-device-chevron {
         -gtk-icon-size: 13px;
     }
