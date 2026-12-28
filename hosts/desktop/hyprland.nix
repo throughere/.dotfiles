@@ -15,5 +15,17 @@
     portalPackage = pkgs.unstable.xdg-desktop-portal-hyprland;
   };
 
+  nixpkgs.overlays = [
+    (_final: prev: {
+      kdePackages =
+        prev.kdePackages
+        // {
+          dolphin = prev.kdePackages.dolphin.overrideAttrs (old: {
+            patches = (old.patches or []) ++ [../../pkgs/dolphin/glass.patch];
+          });
+        };
+    })
+  ];
+
   services.displayManager.defaultSession = lib.mkForce "hyprland";
 }

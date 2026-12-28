@@ -254,7 +254,7 @@ in {
           "SUPER CTRL SHIFT, right, exec, ${grid} right move"
 
           # Fn row, F1-F5. The firmware emits these keysyms; nothing sees "Fn".
-          ", XF86Explorer, exec, ${pkgs.kdePackages.dolphin}/bin/dolphin"
+          ", XF86Explorer, exec, /run/current-system/sw/bin/dolphin"
           ", XF86HomePage, exec, ${pkgs.firefox}/bin/firefox"
           ", XF86Calculator, exec, ${rofi} -show calc"
           ", XF86AudioStop, exec, ${rofi} -show clipboard"
