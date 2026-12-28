@@ -246,8 +246,10 @@ in {
           "ALT SHIFT, 8, movetoworkspace, 8"
           "ALT SHIFT, 9, movetoworkspace, 9"
 
-          "ALT, Q, exec, ${grid} left"
-          "ALT, E, exec, ${grid} right"
+          "ALT, Q, movefocus, l"
+          "ALT, E, movefocus, r"
+          "ALT, R, exec, ${grid} left"
+          "ALT, F, exec, ${grid} right"
           "SUPER CTRL SHIFT, left, exec, ${grid} left move"
           "SUPER CTRL SHIFT, right, exec, ${grid} right move"
 
