@@ -14,7 +14,14 @@ in {
   # This one contains whatever you want to overlay
   # You can change versions, add patches, set compilation flags, anything really.
   # https://nixos.wiki/wiki/Overlays
-  modifications = final: prev: {
+  modifications = final: prev: let
+    hyprlandPkgs = import inputs.nixpkgs-hyprland {
+      system = final.stdenv.hostPlatform.system;
+    };
+  in {
+    inherit (hyprlandPkgs) hyprland;
+    hyprliquid = hyprlandPkgs.callPackage ../pkgs/hyprliquid {};
+
     # example = prev.example.overrideAttrs (oldAttrs: rec {
     # ...
     # });

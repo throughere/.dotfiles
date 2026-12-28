@@ -94,6 +94,8 @@ in {
       systemd.enableXdgAutostart = false;
 
       settings = {
+        plugin = "${pkgs.hyprliquid}/lib/libhyprliquid.so";
+
         monitor = ",preferred,auto,1";
 
         env = [
@@ -105,13 +107,14 @@ in {
 
         exec-once = [
           "${hyprctl} setcursor Bibata-Modern-Ice 32"
+          "${hyprctl} dismissnotify"
         ];
 
         general = {
           gaps_in = 5;
           gaps_out = 10;
           border_size = 2;
-          "col.active_border" = "rgba(89b4faee) rgba(cba6f7ee) 45deg";
+          "col.active_border" = "rgba(cba6f7ee)";
           "col.inactive_border" = "rgba(313244aa)";
           layout = "scrolling";
           resize_on_border = true;
@@ -119,15 +122,17 @@ in {
         };
 
         decoration = {
-          rounding = 6;
+          rounding = 16;
           active_opacity = 1.0;
           inactive_opacity = 0.94;
           blur = {
             enabled = true;
-            size = 6;
-            passes = 3;
+            size = 8;
+            passes = 4;
             new_optimizations = true;
             ignore_opacity = true;
+            popups = true;
+            popups_ignorealpha = 0.02;
           };
           shadow = {
             enabled = true;
@@ -148,8 +153,11 @@ in {
             "windowsOut,1,4,easeOutQuint,popin 80%"
             "windowsMove,1,4,easeInOutCubic,slide"
             "fade,1,4,easeOutQuint"
-            "workspaces,1,4,easeInOutCubic,slide"
+            "workspaces,1,2,easeInOutCubic,slidefadevert 20%"
             "border,1,6,easeOutQuint"
+            "layersOut,0"
+            "fadeLayersOut,0"
+            "fadePopupsOut,0"
           ];
         };
 
@@ -294,11 +302,52 @@ in {
 
       extraConfig = ''
         layerrule {
-            name = rofi-blur
+            name = panel-glass
             match {
-                namespace = rofi
+                namespace = ^(rofi|wayle-osd|wayle-notification-popup)$
             }
             blur = true
+            ignore_alpha = 0.02
+            hyprliquid {
+                effect = liquid_glass
+                corner_radius = 30
+                highlight_style = 0
+                glass_thickness = 40
+                z_radius = 16
+                glass_dispersion = true
+                glass_ior = 1.5
+                glass_ior_r = 1.36
+                glass_ior_g = 1.5
+                glass_ior_b = 1.64
+                brightness = 0.38
+                vdf_map_mode = 1
+                vdf_map_update_policy = always
+            }
+        }
+
+        layerrule {
+            name = wayle-bar-glass
+            match {
+                namespace = ^(wayle-bar-.*)$
+            }
+            ignore_alpha = 0.02
+            blur_popups = true
+            hyprliquid {
+                effect = liquid_glass
+                corner_radius = 23
+                highlight_style = 0
+                glass_thickness = 24
+                z_radius = 10
+                glass_dispersion = true
+                glass_ior = 1.5
+                glass_ior_r = 1.36
+                glass_ior_g = 1.5
+                glass_ior_b = 1.64
+                brightness = 0.5
+                tint_color = rgba(4141411e)
+                vdf_map_mode = 1
+                vdf_map_update_policy = always
+            }
         }
 
         windowrule {
