@@ -59,6 +59,7 @@
 
       # Dev tooling
       ".claude"
+      ".t3"
       ".config/gh"
       ".local/share/DBeaverData"
       ".config/nvim"

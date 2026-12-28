@@ -11,4 +11,8 @@ pkgs: {
     bun = pkgs.unstable.bun;
     callPackage = pkgs.newScope {bun = pkgs.unstable.bun;};
   };
+
+  # NixOS/nixpkgs#589125 (t3code 0.1.8 -> 0.1.17), vendored until it reaches
+  # nixos-unstable. Built against unstable, which the PR was written for.
+  t3code = pkgs.unstable.callPackage ./t3code/package.nix {};
 }
