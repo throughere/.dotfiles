@@ -577,3 +577,21 @@ popover.systray-menu popover.menu > contents {
         }
     }
 }
+
+tooltip,
+tooltip.background {
+    margin: 6px;
+    padding: 0;
+    border: none;
+    border-radius: $card-radius;
+    background-color: $panel-fill;
+    box-shadow: $panel-rim;
+
+    label {
+        margin: 9px 15px;
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 500;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+}

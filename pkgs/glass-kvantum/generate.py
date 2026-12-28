@@ -157,7 +157,7 @@ panel("tlineedit", "normal", 15, W, 0.08, 0.1)
 panel("tlineedit", "focused", 15, W, 0.1, 0.8, ACCENT)
 
 panel("menu", "normal", 14, W, 0.05, 0.16)
-panel("tooltip", "normal", 10, "#26262c", 1, 0.16)
+panel("tooltip", "normal", 11, W, 0.05, 0.16)
 panel("menuitem", "normal", 8, W, 0.16)
 panel("menuitem", "focused", 8, W, 0.16)
 panel("menuitem", "pressed", 8, W, 0.22)
@@ -241,7 +241,7 @@ CONF = {
     "Tab": {**frame(4), "frame.expansion": 60, **{f"frame.expanded.{s}": 12 for s in ("top", "bottom", "left", "right")}, "text.margin.left": 8, "text.margin.right": 8, "min_height": 28},
     "ToolbarButton": {"frame.expansion": 60},
     "ToolbarLineEdit": {"frame.expansion": 60},
-    "ToolTip": {**frame(6), "text.margin.top": 4, "text.margin.bottom": 4, "text.margin.left": 6, "text.margin.right": 6},
+    "ToolTip": {**frame(11), "text.margin.top": 0, "text.margin.bottom": 0, "text.margin.left": 3, "text.margin.right": 3},
 }
 
 ET.ElementTree(root).write(f"{out}/{name}.svg", encoding="utf-8", xml_declaration=True)
